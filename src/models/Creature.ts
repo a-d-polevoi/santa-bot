@@ -57,8 +57,11 @@ export class Creature {
     const diff = Date.now() - this._lastRefill;
     if (diff < GAME_CONFIG.ENERGY_REFILL_INTERVAL)
       return;
-    this._lastRefill = Date.now();
-    this.energy = Math.max(GAME_CONFIG.MAX_ENERGY_PER_STAGE * this.stage, this.energy + Math.floor(diff / GAME_CONFIG.ENERGY_REFILL_INTERVAL));
+    const ticks = Math.floor(diff / GAME_CONFIG.ENERGY_REFILL_INTERVAL);
+    this._lastRefill += ticks * GAME_CONFIG.ENERGY_REFILL_INTERVAL;
+    const max = GAME_CONFIG.MAX_ENERGY_PER_STAGE * this.stage;
+    if (this.energy < max)
+      this.energy = Math.min(max, this.energy + ticks);
   }
 
   toJSON(): object {
