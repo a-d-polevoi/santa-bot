@@ -213,42 +213,60 @@ export default class GameManager {
       this.bot.send(this.i18n.t('battles.usage'));
       return;
     }
-    if (opponent === config.username) {
-      this.bot.send(this.i18n.t('battles.cant_fight_me'));
+    if (opponent === config.username || opponent === challenger) {
+      this.bot.send(this.i18n.t('battles.invalid_opponent'));
       return;
     }
-    const challengerProfile = this.getOrCreateProfile(challenger);
-    const opponentProfile = this.getOrCreateProfile(opponent);
+    const challengerProfile = this.userProfiles[challenger];
+    const opponentProfile = this.userProfiles[opponent];
 
-    if (!challengerProfile.getActiveCreature() || !opponentProfile.getActiveCreature()) {
+    if (!challengerProfile?.getActiveCreature() || !opponentProfile?.getActiveCreature()) {
       this.bot.send(this.i18n.t('battles.no_creatures', {
         player: challenger
       }));
       return;
     }
 
-    opponentProfile.battleRequest = { from: challenger };
+    const deadline = opponentProfile.challenges.get(challenger);
+    if (deadline !== undefined && (!deadline || deadline > Date.now())) {
+      this.bot.send(this.i18n.t('battles.pending', { opponent }));
+      return;
+    }
+    opponentProfile.challenges.set(challenger, 0);
+    this.announceChallenge(challenger, opponent);
+  }
 
+  private announceChallenge(challenger: string, opponent: string) {
     this.bot.send(this.i18n.t('battles.challenge', {
       challenger,
       opponent
-    }));
+    }), () => {
+      this.userProfiles[opponent].challenges.set(challenger, null);
+    });
   }
 
-  handleBattleAccept(nickname: string) {
-    const opponentProfile = this.getOrCreateProfile(nickname);
-    const challenger = opponentProfile.battleRequest?.from;
-
-    if (!challenger) {
-      this.bot.send(this.i18n.t('battles.no_battles', {
-        player: nickname
-      }));
+  private selectChallenge(nickname: string, input: string) {
+    const challenges = this.userProfiles[nickname]?.challenges;
+    const names: string[] = [];
+    for (const [name, deadline] of challenges ?? []) {
+      if (deadline === null || deadline > Date.now()) names.push(name);
+      else if (deadline) challenges?.delete(name);
+    }
+    if (!names.length) {
+      this.bot.send(this.i18n.t('battles.no_battles', { player: nickname }));
       return;
     }
+    if (names.includes(input)) return input;
+    this.bot.send(this.i18n.t('battles.choose', { names: names.join(', ') }));
+  }
 
-    const challengerProfile = this.getOrCreateProfile(challenger);
+  handleBattleAccept(nickname: string, input: string) {
+    const challenger = this.selectChallenge(nickname, input);
+    if (!challenger) return;
+    const opponentProfile = this.userProfiles[nickname];
+    const challengerProfile = this.userProfiles[challenger];
 
-    const challengerCreature = challengerProfile.getActiveCreature();
+    const challengerCreature = challengerProfile?.getActiveCreature();
     const opponentCreature = opponentProfile.getActiveCreature();
 
     if (!challengerCreature || !opponentCreature) {
@@ -288,17 +306,14 @@ export default class GameManager {
 
     this.handlePostBattleRewards(winner, loser, winnerProfile, loserProfile);
 
-    opponentProfile.clearBattleRequest();
+    opponentProfile.challenges.delete(challenger);
   }
 
-  handleBattleDecline(nickname: string) {
-    const profile = this.getOrCreateProfile(nickname);
-    if (profile.battleRequest) {
-      delete profile.battleRequest;
-      this.bot.send(this.i18n.t('battles.declined', {
-        player: nickname
-      }));
-    }
+  handleBattleDecline(nickname: string, input: string) {
+    const challenger = this.selectChallenge(nickname, input);
+    if (!challenger) return;
+    this.userProfiles[nickname].challenges.delete(challenger);
+    this.bot.send(this.i18n.t('battles.declined', { player: nickname, challenger }));
   }
 
   handlePostBattleRewards(winner: string, loser: string, winnerProfile: UserProfile, loserProfile: UserProfile) {

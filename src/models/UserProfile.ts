@@ -5,15 +5,11 @@ export interface Item {
   effect: (creature: Creature, send: (msg: string) => void) => boolean;
 }
 
-export interface BattleRequest {
-  from: string;
-}
-
 export class UserProfile {
   creatures: Creature[] = [];
   coins: number = 0;
   items: Record<string, number> = {};
-  battleRequest: BattleRequest | undefined;
+  challenges = new Map<string, number | null>();
   activeCreatureIndex: number = 0;
   static version = 2;
 
@@ -68,14 +64,6 @@ export class UserProfile {
 
   getItemCount(itemName: string): number {
     return this.items[itemName] || 0;
-  }
-
-  setBattleRequest(from: string): void {
-    this.battleRequest = { from };
-  }
-
-  clearBattleRequest(): void {
-    delete this.battleRequest;
   }
 
   toJSON(): object {

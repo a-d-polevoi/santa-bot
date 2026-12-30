@@ -7,9 +7,13 @@
     "collect_item": "{{player}} забрал **{{item}}**!"
   },
   "battles": {
-    "challenge": "{{challenger}} вызвал {{opponent}} на битву! {{opponent}}, вводи {{COMMAND_PREFIX}}accept чтобы сразиться или {{COMMAND_PREFIX}}decline, если зассал.",
+    "usage": "Чтобы вызвать игрока на бой, введи {{COMMAND_PREFIX}}battle ник (включая префикс)",
+    "challenge": "{{challenger}} вызывает {{opponent}} на бой! Введи {{COMMAND_PREFIX}}accept {{challenger}} или {{COMMAND_PREFIX}}decline {{challenger}}.",
+    "choose": "Укажи соперника после {{COMMAND_PREFIX}}accept или {{COMMAND_PREFIX}}decline. Вызовы от игроков — {{names}}.",
     "no_creatures": "{{player}}: у кого-то нет существ либо юзер не найден",
-    "cant_fight_me": "Ты не можешь вызвать меня",
+    "invalid_opponent": "Нельзя вызвать на бой себя или бота.",
+    "pending": "Вызов для {{opponent}} уже отправлен.",
+    "declined": "{{player}} отклонил вызов от {{challenger}}.",
     "no_battles": "У {{player}} нет битв.",
     "no_energy": "{{player}}: у одного из существ нет энергии",
     "victory": "Существо игрока {{winner}} **{{winnerCreature}}** победило против существа игрока {{loser}} **{{loserCreature}}*!",
