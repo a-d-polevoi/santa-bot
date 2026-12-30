@@ -23,18 +23,21 @@ class GameBot {
       console.log(`Event: ${event}`);
     });
 
-    process.on('SIGTERM', () => this.handleShutdown('SIGTERM'));
-    process.on('SIGINT', () => this.handleShutdown('SIGINT'));
+    this.bot.on('fatal', () => this.handleShutdown(1));
+    process.on('SIGTERM', () => this.handleShutdown(0, 'SIGTERM'));
+    process.on('SIGINT', () => this.handleShutdown(0, 'SIGINT'));
   }
 
-  handleShutdown(signal: string) {
-    console.log(`${signal} signal received.`);
+  handleShutdown(code: number, signal?: string) {
+    if (signal) console.log(`${signal} signal received.`);
+    this.bot.close();
     this.gameManager.saveProfiles();
-    process.exit(0);
+    process.exit(code);
   }
 
   startEventLoop() {
     setInterval(() => {
+      if (!this.bot.ready) return;
       this.gameManager.saveProfiles();
       this.gameManager.updateActivity();
       this.gameManager.spawnRandomEvent();
