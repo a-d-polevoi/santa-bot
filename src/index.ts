@@ -39,8 +39,8 @@ class GameBot {
   startEventLoop() {
     setInterval(() => {
       if (!this.bot.ready) return;
-      this.gameManager.updateActivity();
       this.gameManager.spawnRandomEvent();
+      this.gameManager.updateActivity();
     }, GAME_CONFIG.EVENT_INTERVAL);
   }
 
