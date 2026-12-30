@@ -9,14 +9,17 @@ import SSHChatBot from '../lib/SSHChatBot.ts';
 import creatures from '../data/creatures.ts';
 import { CreatureBase } from '../models/CreatureBase.ts';
 
+const EVENT_LIFETIME = 120_000;
+const CHALLENGE_LIFETIME = 60_000;
+
 export default class GameManager {
   bot: SSHChatBot;
   userProfiles: { [key: string]: UserProfile } = Object.create(null);
   i18n: I18nManager;
   activity = 0;
   spawnActivity = 0;
-  activeCatchEvent: { creature: CreatureBase, expiresAt: number | null } | null;
-  activeCollectEvent: { collectable: Item | { coins: number }, expiresAt: number | null } | null;
+  activeCatchEvent: { creature: CreatureBase, expiresAt: number } | null;
+  activeCollectEvent: { collectable: Item | { coins: number }, expiresAt: number } | null;
 
   commands: { [key: string]: (nickname: string, ...attrs: string[]) => void } = {
     catch: this.handleCatchEvent,
@@ -132,7 +135,7 @@ export default class GameManager {
       ? this.i18n.t('events.wild_creature_appears', { name: event.creature.name })
       : this.i18n.t('events.item_appears');
     this.bot.send(text, () => {
-      event.expiresAt = null;
+      event.expiresAt = Date.now() + EVENT_LIFETIME;
     });
   }
 
@@ -253,7 +256,7 @@ export default class GameManager {
       challenger,
       opponent
     }), () => {
-      this.userProfiles[opponent].challenges.set(challenger, null);
+      this.userProfiles[opponent].challenges.set(challenger, Date.now() + CHALLENGE_LIFETIME);
     });
   }
 
@@ -261,7 +264,7 @@ export default class GameManager {
     const challenges = this.userProfiles[nickname]?.challenges;
     const names: string[] = [];
     for (const [name, deadline] of challenges ?? []) {
-      if (deadline === null || deadline > Date.now()) names.push(name);
+      if (deadline > Date.now()) names.push(name);
       else if (deadline) challenges?.delete(name);
     }
     if (!names.length) {

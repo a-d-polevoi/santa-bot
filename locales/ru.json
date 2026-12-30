@@ -1,14 +1,14 @@
 {
   "events": {
-    "wild_creature_appears": "Появилось дикое существо **{{name}}**! Набери _{{COMMAND_PREFIX}}catch_, чтобы поймать!",
-    "item_appears": "**Появился предмет или монеты!** Введи _{{COMMAND_PREFIX}}collect_, чтобы забрать!",
+    "wild_creature_appears": "Появилось дикое существо **{{name}}**! У тебя две минуты. Набери _{{COMMAND_PREFIX}}catch_, чтобы поймать!",
+    "item_appears": "**Появился предмет или монеты!** У тебя две минуты. Введи _{{COMMAND_PREFIX}}collect_, чтобы забрать!",
     "catch_success": "{{player}} поймал дикое существо **{{creature}}**!",
     "collect_coins": "{{player}} забрал **{{amount}} монет**!",
     "collect_item": "{{player}} забрал **{{item}}**!"
   },
   "battles": {
     "usage": "Чтобы вызвать игрока на бой, введи {{COMMAND_PREFIX}}battle ник (включая префикс)",
-    "challenge": "{{challenger}} вызывает {{opponent}} на бой! Введи {{COMMAND_PREFIX}}accept {{challenger}} или {{COMMAND_PREFIX}}decline {{challenger}}.",
+    "challenge": "{{challenger}} вызывает {{opponent}} на бой! В течение минуты введи {{COMMAND_PREFIX}}accept {{challenger}} или {{COMMAND_PREFIX}}decline {{challenger}}.",
     "choose": "Укажи соперника после {{COMMAND_PREFIX}}accept или {{COMMAND_PREFIX}}decline. Вызовы от игроков — {{names}}.",
     "no_creatures": "{{player}}: у кого-то нет существ либо юзер не найден",
     "invalid_opponent": "Нельзя вызвать на бой себя или бота.",

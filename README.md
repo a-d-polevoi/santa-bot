@@ -36,7 +36,7 @@ npm start
 - `!catch` - Catch a wild creature when it appears
 - `!collect` - Collect items or coins when they appear
 - `!battle <opponent>` - Challenge a player by exact name, including any prefix (e.g. `!battle [T] Alice`)
-- `!accept <opponent>` - Accept a challenge from this player
+- `!accept <opponent>` - Accept a challenge within one minute
 - `!decline <opponent>` - Decline a battle challenge
 - `!profile` - View your profile, creatures, and inventory
 - `!choose <number>` - Choose the creature which will be active in combat

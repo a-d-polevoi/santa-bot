@@ -9,7 +9,7 @@ export class UserProfile {
   creatures: Creature[] = [];
   coins: number = 0;
   items: Record<string, number> = {};
-  challenges = new Map<string, number | null>();
+  challenges = new Map<string, number>();
   activeCreatureIndex: number = 0;
   static version = 2;
 
