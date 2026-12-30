@@ -173,7 +173,7 @@ export default class GameManager {
     }
 
     const profile = this.getOrCreateProfile(nickname);
-    const item = items.find(i => i.name.toLowerCase() === itemName.trim().toLowerCase());
+    const item = items.find(i => i.name.toLowerCase() === itemName.trim().replace(/\s+/g, ' ').toLowerCase());
 
     if (!item || !profile.items[item.name] || profile.items[item.name] <= 0) {
       this.bot.send(this.i18n.t('items.no_item', {
@@ -183,20 +183,24 @@ export default class GameManager {
       return;
     }
 
-    if (!profile.getActiveCreature()) {
+    const creature = profile.getActiveCreature();
+    if (!creature) {
       this.bot.send(this.i18n.t('items.no_creatures', {
         player: nickname
       }));
       return;
     }
 
-    if (item.effect(profile.getActiveCreature(), this.bot.send.bind(this.bot))) {
+    creature.refillEnergy();
+    const messages: string[] = [];
+    if (item.effect(creature, text => messages.push(text))) {
+      profile.removeItem(item.name);
+      for (const text of messages) this.bot.send(text);
       this.bot.send(this.i18n.t('items.use_success', {
         player: nickname,
-        item: itemName,
-        creature: profile.getActiveCreature().name
+        item: item.name,
+        creature: creature.name
       }));
-      profile.removeItem(itemName);
     } else {
       this.bot.send(this.i18n.t('items.use_fail', {
         item: itemName

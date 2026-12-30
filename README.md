@@ -7,7 +7,7 @@ A fun interactive game bot for SSH chat rooms that lets users catch creatures, b
 - 🎮 Catch wild creatures that appear randomly
 - ⚔️ Battle other players with your creatures
 - 📦 Collect items and coins
-- 🔝 Level up your creatures through battles
+- 🔝 Use items to improve stats and evolve creatures
 - 💼 Manage your inventory of items and creatures
 - 🏆 Steal items or coins from defeated opponents
 
@@ -40,7 +40,7 @@ npm start
 - `!decline` - Decline a battle challenge
 - `!profile` - View your profile, creatures, and inventory
 - `!choose <number>` - Choose the creature which will be active in combat
-- `!use <item> <creature_index>` - Use an item on one of your creatures (WIP)
+- `!use <item>` - Apply an item to the active creature, e.g. `!use Зелье эволюции`
 - `!help` - Show available commands
 
 ## Contributing
