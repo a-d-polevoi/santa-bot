@@ -15,8 +15,8 @@ export default class GameManager {
   i18n: I18nManager;
   activity = 0;
   spawnActivity = 0;
-  activeCatchEvent: { creature: CreatureBase, claimed: boolean } | null;
-  activeCollectEvent: { collectable: Item | { coins: number }, claimed: boolean } | null;
+  activeCatchEvent: { creature: CreatureBase, expiresAt: number | null } | null;
+  activeCollectEvent: { collectable: Item | { coins: number }, expiresAt: number | null } | null;
 
   commands: { [key: string]: (nickname: string, ...attrs: string[]) => void } = {
     catch: this.handleCatchEvent,
@@ -87,7 +87,14 @@ export default class GameManager {
     }
   }
 
+  private expireEvents() {
+    const now = Date.now();
+    if (this.activeCatchEvent?.expiresAt && this.activeCatchEvent.expiresAt <= now) this.activeCatchEvent = null;
+    if (this.activeCollectEvent?.expiresAt && this.activeCollectEvent.expiresAt <= now) this.activeCollectEvent = null;
+  }
+
   spawnRandomEvent() {
+    this.expireEvents();
     if (this.bot.busy || this.activity < GAME_CONFIG.MIN_ACTIVITY_THRESHOLD)
       return;
 
@@ -107,60 +114,67 @@ export default class GameManager {
 
   announceCatchEvent() {
     const creature = getRandomItem(creatures);
-    this.activeCatchEvent = { creature, claimed: false };
-
-    this.bot.send(this.i18n.t('events.wild_creature_appears', {
-      name: creature.name
-    }));
+    this.activeCatchEvent = { creature, expiresAt: 0 };
+    this.announce('catch');
   }
 
   announceCollectEvent() {
     const coins = Math.floor(Math.random() * (GAME_CONFIG.MAX_COINS_DROP - GAME_CONFIG.MIN_COINS_DROP + 1)) + GAME_CONFIG.MIN_COINS_DROP;
-    this.activeCollectEvent = {
-      collectable: Math.random() < 0.5 ? getRandomItem(items) : { coins },
-      claimed: false
-    };
+    const collectable = Math.random() < 0.5 ? getRandomItem(items) : { coins };
+    this.activeCollectEvent = { collectable, expiresAt: 0 };
+    this.announce('collect');
+  }
 
-    this.bot.send(this.i18n.t('events.item_appears'));
+  private announce(kind: 'catch' | 'collect') {
+    const event = kind === 'catch' ? this.activeCatchEvent : this.activeCollectEvent;
+    if (event?.expiresAt !== 0) return;
+    const text = 'creature' in event
+      ? this.i18n.t('events.wild_creature_appears', { name: event.creature.name })
+      : this.i18n.t('events.item_appears');
+    this.bot.send(text, () => {
+      event.expiresAt = null;
+    });
   }
 
   handleCatchEvent(nickname: string) {
-    if (this.activeCatchEvent && !this.activeCatchEvent.claimed) {
-      this.activeCatchEvent.claimed = true;
+    this.expireEvents();
+    if (this.activeCatchEvent && this.activeCatchEvent.expiresAt !== 0) {
       const profile = this.getOrCreateProfile(nickname);
 
-      profile.addCreature(new Creature(this.activeCatchEvent.creature));
+      const { creature } = this.activeCatchEvent;
+      profile.addCreature(new Creature(creature));
+      this.activeCatchEvent = null;
 
       this.bot.send(this.i18n.t('events.catch_success', {
         player: nickname,
-        creature: this.activeCatchEvent.creature.name
+        creature: creature.name
       }));
-
-      this.activeCatchEvent = null;
     }
   }
 
   handleCollectEvent(nickname: string) {
-    if (this.activeCollectEvent && !this.activeCollectEvent.claimed) {
-      this.activeCollectEvent.claimed = true;
+    this.expireEvents();
+    if (this.activeCollectEvent && this.activeCollectEvent.expiresAt !== 0) {
       const profile = this.getOrCreateProfile(nickname);
       const collectable = this.activeCollectEvent.collectable;
 
+      let message;
       if ('coins' in collectable) {
         profile.addCoins(collectable.coins);
-        this.bot.send(this.i18n.t('events.collect_coins', {
+        message = this.i18n.t('events.collect_coins', {
           player: nickname,
           amount: collectable.coins
-        }));
+        });
       } else {
         profile.addItem(collectable.name);
-        this.bot.send(this.i18n.t('events.collect_item', {
+        message = this.i18n.t('events.collect_item', {
           player: nickname,
           item: collectable.name
-        }));
+        });
       }
 
       this.activeCollectEvent = null;
+      this.bot.send(message);
     }
   }
 
