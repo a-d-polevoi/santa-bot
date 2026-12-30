@@ -315,8 +315,9 @@ export default class GameManager {
     const challengerScore = challengerCreature.calculateBattleScore(opponentCreature);
     const opponentScore = opponentCreature.calculateBattleScore(challengerCreature);
 
-    const winner = challengerScore > opponentScore ? challenger : nickname;
-    const loser = challengerScore > opponentScore ? nickname : challenger;
+    const won = challengerScore === opponentScore ? Math.random() < 0.5 : challengerScore > opponentScore;
+    const winner = won ? challenger : nickname;
+    const loser = won ? nickname : challenger;
     const winnerProfile = this.getOrCreateProfile(winner);
     const loserProfile = this.getOrCreateProfile(loser);
 
