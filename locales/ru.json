@@ -35,6 +35,6 @@
     "creature_selected": "**{{creature}}** теперь атакующий"
   },
   "help": {
-    "available_commands": "**Команды**: "
+    "available_commands": "{{COMMAND_PREFIX}}profile — профиль, {{COMMAND_PREFIX}}choose номер — выбрать существо, {{COMMAND_PREFIX}}use предмет — применить, {{COMMAND_PREFIX}}catch — поймать существо, {{COMMAND_PREFIX}}collect — забрать награду, {{COMMAND_PREFIX}}battle ник — вызвать, {{COMMAND_PREFIX}}accept ник — принять, {{COMMAND_PREFIX}}decline ник — отказаться."
   }
 }

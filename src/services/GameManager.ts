@@ -23,7 +23,7 @@ export default class GameManager {
     collect: this.handleCollectEvent,
     profile: this.showProfile,
     choose: this.chooseCreature,
-    help: this.showHelp,
+    santa: this.showHelp,
     battle: this.handleBattleRequest,
     accept: this.handleBattleAccept,
     decline: this.handleBattleDecline,
@@ -382,8 +382,6 @@ export default class GameManager {
   }
 
   showHelp() {
-    this.bot.send(this.i18n.t('help.available_commands')
-      + Object.keys(this.commands).map(v => GAME_CONFIG.COMMAND_PREFIX + v).join(', ')
-    );
+    this.bot.send(this.i18n.t('help.available_commands'));
   }
 }

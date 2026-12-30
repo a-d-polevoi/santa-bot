@@ -41,7 +41,7 @@ npm start
 - `!profile` - View your profile, creatures, and inventory
 - `!choose <number>` - Choose the creature which will be active in combat
 - `!use <item>` - Apply an item to the active creature, e.g. `!use Зелье эволюции`
-- `!help` - Show available commands
+- `!santa` - Show available commands
 
 ## Contributing
 
