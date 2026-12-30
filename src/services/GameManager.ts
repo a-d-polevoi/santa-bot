@@ -359,7 +359,7 @@ export default class GameManager {
     else if (loserProfile.coins > 0) {
       const amount = Math.min(
         loserProfile.coins,
-        Math.round(Math.random() * GAME_CONFIG.MAX_COINS_DROP)
+        1 + Math.floor(Math.random() * GAME_CONFIG.MAX_COINS_DROP)
       );
       loserProfile.removeCoins(amount);
       winnerProfile.addCoins(amount);
