@@ -82,7 +82,7 @@ export default class GameManager {
     if (this.activity < GAME_CONFIG.MIN_ACTIVITY_THRESHOLD)
       return;
 
-    if (Math.random() > GAME_CONFIG.ACTIVITY_DECAY_CHANCE) {
+    if (Math.random() < GAME_CONFIG.ACTIVITY_DECAY_CHANCE) {
       this.activity = Math.round(this.activity / GAME_CONFIG.ACTIVITY_DECAY_FACTOR);
     }
   }
@@ -95,16 +95,14 @@ export default class GameManager {
       this.spawnActivity--;
       return;
     }
-    
-    this.spawnActivity++;
-
-    if (Math.random() > GAME_CONFIG.CATCH_EVENT_WEIGHT) {
-      if (!this.activeCatchEvent)
-        this.announceCatchEvent();
+    if (Math.random() < GAME_CONFIG.CATCH_EVENT_WEIGHT) {
+      if (this.activeCatchEvent) return;
+      this.announceCatchEvent();
     } else {
-      if (!this.activeCollectEvent)
-        this.announceCollectEvent();
+      if (this.activeCollectEvent) return;
+      this.announceCollectEvent();
     }
+    this.spawnActivity++;
   }
 
   announceCatchEvent() {
