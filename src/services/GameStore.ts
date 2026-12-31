@@ -11,6 +11,12 @@ function checkFields(value: object, allowed: string[], path: string) {
   }
 }
 
+function expireChallenges(profile: UserProfile, now: number) {
+  for (const [player, deadline] of profile.challenges) {
+    if (deadline && deadline <= now) profile.challenges.delete(player);
+  }
+}
+
 export default class GameStore {
   private db: DatabaseSync;
   profiles: Record<string, UserProfile> = Object.create(null);
@@ -47,9 +53,7 @@ export default class GameStore {
         for (const { name, data } of rows) {
           const profile = UserProfile.fromJSON(JSON.parse(data));
           this.profiles[name] = profile;
-          for (const [player, deadline] of profile.challenges) {
-            if (deadline && deadline <= now) profile.challenges.delete(player);
-          }
+          expireChallenges(profile, now);
         }
       } else {
         throw new Error(`Unsupported database version: ${version}`);
@@ -123,7 +127,12 @@ export default class GameStore {
     try {
       this.db.exec('BEGIN');
       const put = this.db.prepare('INSERT OR REPLACE INTO profiles VALUES (?, ?)');
-      for (const name of names) put.run(name, JSON.stringify(this.profiles[name]));
+      const now = Date.now();
+      for (const name of names) {
+        const profile = this.profiles[name];
+        expireChallenges(profile, now);
+        put.run(name, JSON.stringify(profile));
+      }
       if (claimed) this.db.prepare('DELETE FROM events WHERE kind = ?').run(claimed);
       this.db.exec('COMMIT');
     } catch (error) {
