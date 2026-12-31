@@ -39,7 +39,7 @@ npm start
 - `!accept` - Accept a battle challenge
 - `!decline` - Decline a battle challenge
 - `!profile` - View your profile, creatures, and inventory
-- `!choose` - Choose the creature which will be active in combat
+- `!choose <number>` - Choose the creature which will be active in combat
 - `!use <item> <creature_index>` - Use an item on one of your creatures (WIP)
 - `!help` - Show available commands
 

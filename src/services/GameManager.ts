@@ -331,7 +331,7 @@ export default class GameManager {
     this.bot.send([
       this.i18n.t('profile.header', { player: nickname }),
       this.i18n.t('profile.creatures', {
-        creatures: profile.creatures.map((c, i) => formatCreatureDisplay(c, profile.creatures.length > 1 && profile.activeCreatureIndex === i)).join(', ')
+        creatures: profile.creatures.map((c, i) => (i + 1) + '. ' + formatCreatureDisplay(c, profile.creatures.length > 1 && profile.activeCreatureIndex === i)).join(', ')
       }),
       this.i18n.t('profile.inventory', {
         inventory: formatInventory(profile)
@@ -340,7 +340,7 @@ export default class GameManager {
   }
 
   chooseCreature(nickname: string, index: string) {
-    const i = parseInt(index);
+    const i = /^\d+$/.test(index) ? Number(index) : 0;
     const profile = this.getOrCreateProfile(nickname);
     if (!i || !profile.creatures[i - 1]) {
       this.bot.send(this.i18n.t('profile.creature_not_found'));
