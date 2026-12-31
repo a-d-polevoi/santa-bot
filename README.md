@@ -15,7 +15,7 @@ A fun interactive game bot for SSH chat rooms that lets users catch creatures, b
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/174n/santa-bot
+git clone https://github.com/habrachat/santa-bot
 cd santa-bot
 ```
 
@@ -24,15 +24,7 @@ cd santa-bot
 npm install
 ```
 
-3. Configure your SSH settings in `config.ts`:
-```json
-{
-  "host": "127.0.0.1",
-  "port": 2222,
-  "username": "sata",
-  "privateKeyPath": "./id_ed25519"
-}
-```
+3. Set the SSH host, port, username and private key path in the `ssh` section of `data/config.json`. Run from the repository root with OpenSSH installed. Verify the host key before starting the bot. Use a unique nickname. The bot uses ssh-chat's bot mode.
 
 4. Run the bot:
 ```bash
