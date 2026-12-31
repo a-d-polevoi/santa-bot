@@ -1,4 +1,4 @@
-import fs from 'fs';
+import GameStore from './GameStore.ts';
 import { getRandomItem, formatCreatureDisplay, formatInventory } from '../utils/helpers.ts';
 import { Creature } from '../models/Creature.ts';
 import { Item, UserProfile } from '../models/UserProfile.ts';
@@ -14,8 +14,9 @@ const CHALLENGE_LIFETIME = 60_000;
 
 export default class GameManager {
   bot: SSHChatBot;
-  userProfiles: { [key: string]: UserProfile } = Object.create(null);
-  i18n: I18nManager;
+  i18n = new I18nManager(GAME_CONFIG.LOCALE);
+  store = new GameStore();
+  userProfiles = this.store.profiles;
   activity = 0;
   spawnActivity = 0;
   activeCatchEvent: { creature: CreatureBase, expiresAt: number } | null;
@@ -37,25 +38,6 @@ export default class GameManager {
     this.bot = bot;
     this.activeCatchEvent = null;
     this.activeCollectEvent = null;
-    this.i18n = new I18nManager(GAME_CONFIG.LOCALE);
-    this.loadProfiles();
-  }
-
-  loadProfiles() {
-    try {
-      const profiles = JSON.parse(fs.readFileSync('./data/profiles.json', 'utf-8'));
-      
-      for (const nickname of Object.keys(profiles)) {
-        const newProfile = UserProfile.fromJSON(profiles[nickname]);
-        this.userProfiles[nickname] = newProfile;
-      };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  }
-
-  saveProfiles() {
-    fs.writeFileSync('./data/profiles.json', JSON.stringify(this.userProfiles, null, 2));
   }
 
   getOrCreateProfile(nickname: string) {
@@ -145,6 +127,7 @@ export default class GameManager {
 
       const { creature } = this.activeCatchEvent;
       profile.addCreature(new Creature(creature));
+      this.store.save([nickname]);
       this.activeCatchEvent = null;
 
       this.bot.send(this.i18n.t('events.catch_success', {
@@ -175,6 +158,7 @@ export default class GameManager {
         });
       }
 
+      this.store.save([nickname]);
       this.activeCollectEvent = null;
       this.bot.send(message);
     }
@@ -209,6 +193,7 @@ export default class GameManager {
     const messages: string[] = [];
     if (item.effect(creature, text => messages.push(text))) {
       profile.removeItem(item.name);
+      this.store.save([nickname]);
       for (const text of messages) this.bot.send(text);
       this.bot.send(this.i18n.t('items.use_success', {
         player: nickname,
@@ -308,19 +293,19 @@ export default class GameManager {
     const winnerProfile = this.getOrCreateProfile(winner);
     const loserProfile = this.getOrCreateProfile(loser);
 
+    challengerCreature.energy--;
+    opponentCreature.energy--;
+    opponentProfile.challenges.delete(challenger);
+    const reward = this.handlePostBattleRewards(winner, loser, winnerProfile, loserProfile);
+    this.store.save([winner, loser]);
+
     this.bot.send(this.i18n.t('battles.victory', {
       winner,
       winnerCreature: winnerProfile.getActiveCreature().name,
       loser,
       loserCreature: loserProfile.getActiveCreature().name
     }));
-
-    challengerCreature.energy--;
-    opponentCreature.energy--;
-
-    this.handlePostBattleRewards(winner, loser, winnerProfile, loserProfile);
-
-    opponentProfile.challenges.delete(challenger);
+    if (reward) this.bot.send(reward);
   }
 
   handleBattleDecline(nickname: string, input: string) {
@@ -335,11 +320,11 @@ export default class GameManager {
     if (stolenItem) {
       loserProfile.removeItem(stolenItem);
       winnerProfile.addItem(stolenItem);
-      this.bot.send(this.i18n.t('battles.item_stolen', {
+      return this.i18n.t('battles.item_stolen', {
         winner,
         item: stolenItem,
         loser
-      }));
+      });
     }
 
     else if (loserProfile.coins > 0) {
@@ -349,11 +334,11 @@ export default class GameManager {
       );
       loserProfile.removeCoins(amount);
       winnerProfile.addCoins(amount);
-      this.bot.send(this.i18n.t('battles.coins_stolen', {
+      return this.i18n.t('battles.coins_stolen', {
         winner,
         amount,
         loser
-      }));
+      });
     }
   }
 
@@ -392,6 +377,7 @@ export default class GameManager {
     }
     const creature = profile.creatures[i - 1];
     profile.activeCreatureIndex = i - 1;
+    this.store.save([nickname]);
     this.bot.send(this.i18n.t('profile.creature_selected', { creature: creature.name }));
   }
 

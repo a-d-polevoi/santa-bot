@@ -31,14 +31,13 @@ class GameBot {
   handleShutdown(code: number, signal?: string) {
     if (signal) console.log(`${signal} signal received.`);
     this.bot.close();
-    this.gameManager.saveProfiles();
+    this.gameManager.store.close();
     process.exit(code);
   }
 
   startEventLoop() {
     setInterval(() => {
       if (!this.bot.ready) return;
-      this.gameManager.saveProfiles();
       this.gameManager.updateActivity();
       this.gameManager.spawnRandomEvent();
     }, GAME_CONFIG.EVENT_INTERVAL);

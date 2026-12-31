@@ -19,17 +19,28 @@ git clone https://github.com/habrachat/santa-bot
 cd santa-bot
 ```
 
-2. Install dependencies:
+2. Use Node.js 22.16+ with built-in SQLite and install dependencies:
 ```bash
 npm install
 ```
 
 3. Set the SSH host, port, username and private key path in the `ssh` section of `data/config.json`. Run from the repository root with OpenSSH installed. Verify the host key before starting the bot. Use a unique nickname. The bot uses ssh-chat's bot mode. It sends up to three lines per three seconds unless the server identifies it as an operator.
 
-4. Run the bot:
-```bash
-npm start
-```
+4. Run one bot per database. Choose the appropriate command for the first start.
+
+| Existing data | Command |
+| --- | --- |
+| SQLite database in `data/game.sqlite` | `npm start` |
+| Version 2 profiles in `data/profiles.json` | `npm start -- --import-profiles` |
+| New game with no players | `npm start -- --new-game` |
+
+## Game data
+
+Use `npm start` for subsequent runs. If the database goes missing, restore it from backup. The bot never imports JSON automatically. Both initialization flags refuse to overwrite an existing game.
+
+Import runs in one transaction and leaves the JSON file untouched. Unknown fields or invalid profiles stop startup. Correct the reported data and rerun the import command.
+
+Stop the bot before copying the database for backup or moving it to another host. Keep the database on persistent storage. The old JSON file does not contain any subsequent progress.
 
 ## Commands
 

@@ -12,7 +12,7 @@ export class UserProfile {
   items: Record<string, number> = {};
   challenges = new Map<string, number>();
   activeCreatureIndex: number = 0;
-  static version = 2;
+  static version = 3;
 
   addCreature(creature: Creature): void {
     this.creatures.push(creature);
@@ -67,17 +67,18 @@ export class UserProfile {
     return this.items[itemName] || 0;
   }
 
-  toJSON(): object {
+  toJSON() {
     return {
       creatures: this.creatures.map(creature => creature.toJSON()),
       coins: this.coins,
       items: { ...this.items },
       activeCreatureIndex: this.activeCreatureIndex,
+      challenges: [],
       version: UserProfile.version
     };
   }
 
-  static fromJSON(data: UserProfile & { version: number }): UserProfile {
+  static fromJSON(data: ReturnType<UserProfile['toJSON']>): UserProfile {
     if (data.version !== UserProfile.version)
       throw new Error(`Unsupported profile version: ${data.version}`);
     const profile = new UserProfile();
@@ -91,7 +92,7 @@ export class UserProfile {
     profile.coins = data.coins;
     profile.items = { ...data.items };
     profile.creatures = data.creatures.map(c => Creature.fromJSON(c));
-    const index = data.activeCreatureIndex ?? 0;
+    const index = data.activeCreatureIndex;
     if (!Number.isSafeInteger(index) || index < 0 || index >= Math.max(1, profile.creatures.length))
       throw new Error('Invalid active creature');
     profile.activeCreatureIndex = index;
