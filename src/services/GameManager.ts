@@ -75,7 +75,7 @@ export default class GameManager {
       const [command, argument = ''] = message.slice(GAME_CONFIG.COMMAND_PREFIX.length).trim().split(/\s+(.+)/);
       if (Object.hasOwn(this.commands, command)) {
         console.log(`Resolving command "${command}" for ${nickname}`);
-        if (this.bot.busy) return this.bot.reportBusy();
+        if (this.bot.busy && command !== 'catch' && command !== 'collect') return this.bot.reportBusy();
         this.commands[command].call(this, nickname, argument);
         return;
       }
