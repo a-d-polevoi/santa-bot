@@ -3,8 +3,6 @@ import { EventEmitter, once } from 'events';
 import { stripVTControlCharacters } from 'node:util';
 import readline from 'readline';
 
-const sanitizeName = (name: string): string => name.replace(/[\\w.+-]/g, '');
-
 interface SSHChatBotConfig {
   privateKeyPath: string;
   username: string;
@@ -228,11 +226,12 @@ class SSHChatBot extends EventEmitter {
         const match = line.match(/^\[PM from (.+?)\] (.+)/);
         if (match) {
           const [, username, message] = match;
-          this.emit('pm', sanitizeName(username), message.trim());
+          this.emit('pm', username, message.trim());
         }
       } else if (line.includes(': ')) {
-        const [username, message] = line.split(': ', 2);
-        this.emit('message', sanitizeName(username), message.trim());
+        const separator = line.indexOf(': ');
+        const username = line.slice(0, separator).trim();
+        if (username) this.emit('message', username, line.slice(separator + 2).trim());
       }
     });
   }

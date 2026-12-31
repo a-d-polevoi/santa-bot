@@ -11,7 +11,7 @@ import { CreatureBase } from '../models/CreatureBase.ts';
 
 export default class GameManager {
   bot: SSHChatBot;
-  userProfiles: { [key: string]: UserProfile } = {};
+  userProfiles: { [key: string]: UserProfile } = Object.create(null);
   i18n: I18nManager;
   activity = 0;
   spawnActivity = 0;
@@ -48,7 +48,7 @@ export default class GameManager {
       };
     } catch (error) {
       console.error('Failed to load profiles:', error);
-      this.userProfiles = {};
+      this.userProfiles = Object.create(null);
     }
   }
 
