@@ -16,7 +16,7 @@
     "declined": "{{player}} отклонил вызов от {{challenger}}.",
     "no_battles": "У {{player}} нет битв.",
     "no_energy": "{{player}}: у одного из существ нет энергии",
-    "victory": "Существо игрока {{winner}} **{{winnerCreature}}** победило против существа игрока {{loser}} **{{loserCreature}}*!",
+    "victory": "Существо игрока {{winner}} **{{winnerCreature}}** победило против существа игрока {{loser}} **{{loserCreature}}**!",
     "item_stolen": "{{winner}} стырил **{{item}}** у {{loser}}!",
     "coins_stolen": "{{winner}} стырил **{{amount}} монет** у {{loser}}!"
   },
