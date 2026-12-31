@@ -328,7 +328,7 @@ export default class GameManager {
     const profile = this.getOrCreateProfile(nickname);
     profile.creatures.forEach(c => c.refillEnergy());
 
-    this.bot.send([
+    const text = [
       this.i18n.t('profile.header', { player: nickname }),
       this.i18n.t('profile.creatures', {
         creatures: profile.creatures.map((c, i) => (i + 1) + '. ' + formatCreatureDisplay(c, profile.creatures.length > 1 && profile.activeCreatureIndex === i)).join(', ')
@@ -336,7 +336,18 @@ export default class GameManager {
       this.i18n.t('profile.inventory', {
         inventory: formatInventory(profile)
       })
-    ].join(' '));
+    ].join(' ');
+
+    // ssh-chat rejects lines over 1024 bytes. Keep each entry intact.
+    let line = '';
+    for (const entry of text.split(', ')) {
+      if (Buffer.byteLength(line + ', ' + entry) > 1024) {
+        if (line) this.bot.send(line);
+        line = '';
+      }
+      line = line ? line + ', ' + entry : entry;
+    }
+    this.bot.send(line);
   }
 
   chooseCreature(nickname: string, index: string) {
