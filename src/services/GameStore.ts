@@ -41,10 +41,15 @@ export default class GameStore {
         if (importProfiles) this.importProfiles();
       } else if (version === SCHEMA_VERSION) {
         if (importProfiles || newGame) throw new Error('Game database already initialized. Run npm start');
+        const now = Date.now();
+        this.db.prepare('DELETE FROM events WHERE expiresAt > 0 AND expiresAt <= ?').run(now);
         const rows = this.db.prepare('SELECT name, data FROM profiles').all() as { name: string, data: string }[];
         for (const { name, data } of rows) {
           const profile = UserProfile.fromJSON(JSON.parse(data));
           this.profiles[name] = profile;
+          for (const [player, deadline] of profile.challenges) {
+            if (deadline && deadline <= now) profile.challenges.delete(player);
+          }
         }
       } else {
         throw new Error(`Unsupported database version: ${version}`);
@@ -101,11 +106,25 @@ export default class GameStore {
     }
   }
 
-  save(names: string[]) {
+  events() {
+    return this.db.prepare('SELECT kind, value, expiresAt FROM events').all() as { kind: string, value: string | number, expiresAt: number }[];
+  }
+
+  // Zero means pending.
+  saveEvent(kind: 'catch' | 'collect', value: string | number) {
+    this.db.prepare('INSERT OR REPLACE INTO events VALUES (?, ?, 0)').run(kind, value);
+  }
+
+  activateEvent(kind: 'catch' | 'collect', expiresAt: number) {
+    this.db.prepare('UPDATE events SET expiresAt = ? WHERE kind = ?').run(expiresAt, kind);
+  }
+
+  save(names: string[], claimed?: 'catch' | 'collect') {
     try {
       this.db.exec('BEGIN');
       const put = this.db.prepare('INSERT OR REPLACE INTO profiles VALUES (?, ?)');
       for (const name of names) put.run(name, JSON.stringify(this.profiles[name]));
+      if (claimed) this.db.prepare('DELETE FROM events WHERE kind = ?').run(claimed);
       this.db.exec('COMMIT');
     } catch (error) {
       // SQLite may have already rolled back the transaction on a write error.

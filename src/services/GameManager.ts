@@ -38,6 +38,27 @@ export default class GameManager {
     this.bot = bot;
     this.activeCatchEvent = null;
     this.activeCollectEvent = null;
+    for (const { kind, value, expiresAt } of this.store.events()) {
+      if (!Number.isSafeInteger(expiresAt) || expiresAt < 0)
+        throw new Error('Invalid event deadline');
+      if (kind === 'catch') {
+        const creature = creatures.find(c => c.id === value);
+        if (!creature) throw new Error('Unknown catch event');
+        this.activeCatchEvent = { creature, expiresAt };
+      } else if (kind === 'collect') {
+        const collectable = typeof value === 'number' && value > 0 ? { coins: value } : items.find(i => i.name === value);
+        if (!collectable) throw new Error('Unknown collect event');
+        this.activeCollectEvent = { collectable, expiresAt };
+      } else throw new Error('Unknown event type');
+    }
+  }
+
+  resume() {
+    this.announce('catch');
+    this.announce('collect');
+    for (const [opponent, profile] of Object.entries(this.userProfiles))
+      for (const [challenger, expiresAt] of profile.challenges)
+        if (expiresAt === 0) this.announceChallenge(challenger, opponent);
   }
 
   getOrCreateProfile(nickname: string) {
@@ -98,6 +119,7 @@ export default class GameManager {
 
   announceCatchEvent() {
     const creature = getRandomItem(creatures);
+    this.store.saveEvent('catch', creature.id);
     this.activeCatchEvent = { creature, expiresAt: 0 };
     this.announce('catch');
   }
@@ -105,6 +127,7 @@ export default class GameManager {
   announceCollectEvent() {
     const coins = Math.floor(Math.random() * (GAME_CONFIG.MAX_COINS_DROP - GAME_CONFIG.MIN_COINS_DROP + 1)) + GAME_CONFIG.MIN_COINS_DROP;
     const collectable = Math.random() < 0.5 ? getRandomItem(items) : { coins };
+    this.store.saveEvent('collect', 'coins' in collectable ? coins : collectable.name);
     this.activeCollectEvent = { collectable, expiresAt: 0 };
     this.announce('collect');
   }
@@ -116,7 +139,9 @@ export default class GameManager {
       ? this.i18n.t('events.wild_creature_appears', { name: event.creature.name })
       : this.i18n.t('events.item_appears');
     this.bot.send(text, () => {
-      event.expiresAt = Date.now() + EVENT_LIFETIME;
+      const deadline = Date.now() + EVENT_LIFETIME;
+      this.store.activateEvent(kind, deadline);
+      event.expiresAt = deadline;
     });
   }
 
@@ -127,7 +152,7 @@ export default class GameManager {
 
       const { creature } = this.activeCatchEvent;
       profile.addCreature(new Creature(creature));
-      this.store.save([nickname]);
+      this.store.save([nickname], 'catch');
       this.activeCatchEvent = null;
 
       this.bot.send(this.i18n.t('events.catch_success', {
@@ -158,7 +183,7 @@ export default class GameManager {
         });
       }
 
-      this.store.save([nickname]);
+      this.store.save([nickname], 'collect');
       this.activeCollectEvent = null;
       this.bot.send(message);
     }
@@ -232,6 +257,7 @@ export default class GameManager {
       return;
     }
     opponentProfile.challenges.set(challenger, 0);
+    this.store.save([opponent]);
     this.announceChallenge(challenger, opponent);
   }
 
@@ -241,6 +267,7 @@ export default class GameManager {
       opponent
     }), () => {
       this.userProfiles[opponent].challenges.set(challenger, Date.now() + CHALLENGE_LIFETIME);
+      this.store.save([opponent]);
     });
   }
 
@@ -312,6 +339,7 @@ export default class GameManager {
     const challenger = this.selectChallenge(nickname, input);
     if (!challenger) return;
     this.userProfiles[nickname].challenges.delete(challenger);
+    this.store.save([nickname]);
     this.bot.send(this.i18n.t('battles.declined', { player: nickname, challenger }));
   }
 

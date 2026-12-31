@@ -73,7 +73,7 @@ export class UserProfile {
       coins: this.coins,
       items: { ...this.items },
       activeCreatureIndex: this.activeCreatureIndex,
-      challenges: [],
+      challenges: [...this.challenges],
       version: UserProfile.version
     };
   }
@@ -88,6 +88,11 @@ export class UserProfile {
     for (const [name, count] of Object.entries(data.items)) {
       if (!items.some(item => item.name === name)) throw new Error('Unknown item: ' + name);
       if (!Number.isSafeInteger(count) || count <= 0) throw new Error('Invalid quantity: ' + name);
+    }
+    for (const [name, deadline] of data.challenges) {
+      if (typeof name !== 'string' || (!Number.isSafeInteger(deadline) || deadline < 0))
+        throw new Error('Invalid challenge');
+      profile.challenges.set(name, deadline);
     }
     profile.coins = data.coins;
     profile.items = { ...data.items };

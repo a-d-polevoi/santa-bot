@@ -14,6 +14,7 @@ class GameBot {
   }
 
   setupEventHandlers() {
+    this.bot.once('ready', () => this.gameManager.resume());
     this.bot.on('message', (nickname, message) => {
       console.log(`Message from ${nickname}: ${message}`);
       this.gameManager.handleMessage(nickname, message);
