@@ -67,11 +67,11 @@ export default class GameManager {
     this.activity++;
     
     if (message.startsWith(GAME_CONFIG.COMMAND_PREFIX)) {
-      const [command, ...args] = message.split(' ').map(arg => arg.replace(/[^A-z0-9А-я\[\]]/g, ''));
-      if (this.commands[command]) {
+      const [command, argument = ''] = message.slice(GAME_CONFIG.COMMAND_PREFIX.length).trim().split(/\s+(.+)/);
+      if (Object.hasOwn(this.commands, command)) {
         console.log(`Resolving command "${command}" for ${nickname}`);
         if (this.bot.busy) return this.bot.reportBusy();
-        this.commands[command].bind(this)(nickname, ...args);
+        this.commands[command].call(this, nickname, argument);
         return;
       }
     }
