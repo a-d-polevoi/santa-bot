@@ -70,6 +70,7 @@ export default class GameManager {
       const [command, ...args] = message.split(' ').map(arg => arg.replace(/[^A-z0-9А-я\[\]]/g, ''));
       if (this.commands[command]) {
         console.log(`Resolving command "${command}" for ${nickname}`);
+        if (this.bot.busy) return this.bot.reportBusy();
         this.commands[command].bind(this)(nickname, ...args);
         return;
       }
@@ -87,7 +88,7 @@ export default class GameManager {
   }
 
   spawnRandomEvent() {
-    if (this.activity < GAME_CONFIG.MIN_ACTIVITY_THRESHOLD)
+    if (this.bot.busy || this.activity < GAME_CONFIG.MIN_ACTIVITY_THRESHOLD)
       return;
 
     if (Math.random() < Math.min(0.9, this.spawnActivity * 0.1)) {

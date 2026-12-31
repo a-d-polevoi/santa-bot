@@ -24,6 +24,8 @@ class SSHChatBot extends EventEmitter {
   private currentInfoBlock: string = '';
   private messageQueue: { text: string, sent?: () => void, query?: boolean }[] = [];
   private nextSend = 0;
+  private operator = false;
+  private sentAt: number[] = [];
 
   constructor(config: SSHChatBotConfig) {
     super();
@@ -32,6 +34,10 @@ class SSHChatBot extends EventEmitter {
 
   get ready() {
     return this.state === 'ready' || this.state === 'confirming';
+  }
+
+  get busy() {
+    return this.messageQueue.length >= 24;
   }
 
   connect(): void {
@@ -70,6 +76,7 @@ class SSHChatBot extends EventEmitter {
       this.sshProcess = null;
       this.cancelQueries();
       this.state = 'nick';
+      this.operator = false;
       if (this.stopped) return;
       if (fatal) return this.emit('fatal');
       console.warn('SSH disconnected. Retrying in', delay / 1000, 'seconds.');
@@ -90,10 +97,28 @@ class SSHChatBot extends EventEmitter {
     this.sshProcess?.kill();
   }
 
-  send(data: string): void {
+  send(data: string, sent?: () => void): void {
     if (!data || this.stopped) return;
-    this.messageQueue.push({ text: data });
+    // Split on code point boundaries and confirm only the last part.
+    let part = '';
+    let bytes = 0;
+    for (const char of data.replace(/[\r\n]/g, ' ')) {
+      const size = Buffer.byteLength(char);
+      if (bytes + size > 1024) {
+        this.messageQueue.push({ text: part });
+        part = '… ';
+        bytes = Buffer.byteLength(part);
+      }
+      part += char;
+      bytes += size;
+    }
+    this.messageQueue.push({ text: part, sent });
     this.processMessageQueue();
+  }
+
+  reportBusy() {
+    const text = 'Много запросов, повторите команду чуть позже.';
+    if (!this.messageQueue.some(line => line.text === text)) this.send(text);
   }
 
   processMessageQueue() {
@@ -107,7 +132,17 @@ class SSHChatBot extends EventEmitter {
         this.timer = setTimeout(() => this.processMessageQueue(), this.nextSend - now);
         return;
       }
-      this.nextSend = now + (this.config.rtl ?? 700);
+      // ssh-chat allows three lines per three seconds for non-operators.
+      if (!this.operator) {
+        this.sentAt = this.sentAt.filter(time => now - time < 3100);
+        if (this.sentAt.length + (sent ? 2 : 1) > 3) {
+          this.timer = setTimeout(() => this.processMessageQueue(), this.sentAt[0] + 3100 - now);
+          return;
+        }
+        this.sentAt.push(now);
+        if (sent) this.sentAt.push(now);
+      }
+      this.nextSend = now + (this.config.rtl ?? 0);
       if (sent) {
         // Bot mode has no public echo. Wait for the next command's response
         // so a rejection of the announcement is processed before activation.
@@ -212,7 +247,7 @@ class SSHChatBot extends EventEmitter {
         else this.emit('fatal');
       } else if (line === '-> Err: new name is the same as the original') {
         this.state = 'theme';
-        this.sshProcess?.stdin?.write('/theme mono\r\n');
+        this.sshProcess?.stdin?.write('/whois ' + this.config.username + '\r\n/theme mono\r\n');
       }
       return;
     }
@@ -231,15 +266,22 @@ class SSHChatBot extends EventEmitter {
       }
     }
     if (this.state === 'theme') {
+      if (line === ' > room/op: true') this.operator = true;
       if (line !== '-> Set theme: mono') return;
       clearTimeout(this.timer);
       this.state = 'ready';
       this.hadSession = true;
+      this.sentAt = Array(3).fill(Date.now()); // /nick, /whois, /theme
       this.emit('ready');
     } else if (this.state === 'confirming' && line === '-> Set theme: mono') {
       clearTimeout(this.timer);
       this.state = 'ready';
       this.messageQueue.shift()?.sent?.();
+    } else if (line.startsWith('-> Made op by ')) {
+      this.operator = true;
+    } else if (line.startsWith('-> Removed op by ') || line.startsWith('-> Message rejected: Rate limiting')) {
+      this.operator = false;
+      this.sentAt = Array(3).fill(Date.now());
     } else return;
     this.processMessageQueue();
   }

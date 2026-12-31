@@ -24,7 +24,7 @@ cd santa-bot
 npm install
 ```
 
-3. Set the SSH host, port, username and private key path in the `ssh` section of `data/config.json`. Run from the repository root with OpenSSH installed. Verify the host key before starting the bot. Use a unique nickname. The bot uses ssh-chat's bot mode.
+3. Set the SSH host, port, username and private key path in the `ssh` section of `data/config.json`. Run from the repository root with OpenSSH installed. Verify the host key before starting the bot. Use a unique nickname. The bot uses ssh-chat's bot mode. It sends up to three lines per three seconds unless the server identifies it as an operator.
 
 4. Run the bot:
 ```bash
