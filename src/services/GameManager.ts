@@ -195,10 +195,10 @@ export default class GameManager {
       return;
     }
 
-    const profile = this.getOrCreateProfile(nickname);
+    const profile = this.userProfiles[nickname];
     const item = items.find(i => i.name.toLowerCase() === itemName.trim().replace(/\s+/g, ' ').toLowerCase());
 
-    if (!item || !profile.items[item.name] || profile.items[item.name] <= 0) {
+    if (!item || !profile?.hasItem(item.name)) {
       this.bot.send(this.i18n.t('items.no_item', {
         player: nickname,
         item: item?.name || itemName
@@ -372,7 +372,7 @@ export default class GameManager {
   }
 
   showProfile(nickname: string) {
-    const profile = this.getOrCreateProfile(nickname);
+    const profile = this.userProfiles[nickname] ?? new UserProfile();
     profile.creatures.forEach(c => c.refillEnergy());
 
     const text = [
@@ -399,8 +399,8 @@ export default class GameManager {
 
   chooseCreature(nickname: string, index: string) {
     const i = /^\d+$/.test(index) ? Number(index) : 0;
-    const profile = this.getOrCreateProfile(nickname);
-    if (!i || !profile.creatures[i - 1]) {
+    const profile = this.userProfiles[nickname];
+    if (!i || !profile?.creatures[i - 1]) {
       this.bot.send(this.i18n.t('profile.creature_not_found'));
       return;
     }
