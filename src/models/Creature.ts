@@ -68,16 +68,25 @@ export class Creature {
     return {
       stage: this.stage,
       name: this.base.name,
-      energy: this.energy
+      energy: this.energy,
+      modifiers: this.modifiers
     };
   }
 
-  static fromJSON(data: { stage: number, name: string, energy: number, modifiers: Stats }): Creature {
-    const base = creatures.find(c => c.name === data.name) || creatures[0];
+  static fromJSON(data: { stage: number, name: string, energy: number, modifiers?: Stats }): Creature {
+    const base = creatures.find(c => c.name === data.name);
+    if (!base || !base.evolutions.some(e => e.stage === data.stage))
+      throw new Error(`Unknown creature or stage: ${data.name} (${data.stage})`);
     const creature = new Creature(base, data.stage);
+    if (!Number.isSafeInteger(data.energy) || data.energy < 0)
+      throw new Error('Invalid energy');
     creature.energy = data.energy;
-    if (data.modifiers)
-      creature.modifiers = { ...data.modifiers };
+    if (data.modifiers !== undefined) {
+      const { attack, defense, speed } = data.modifiers;
+      if (![attack, defense, speed].every(Number.isSafeInteger))
+        throw new Error('Invalid creature modifiers');
+      creature.modifiers = { attack, defense, speed };
+    }
     return creature;
   }
 

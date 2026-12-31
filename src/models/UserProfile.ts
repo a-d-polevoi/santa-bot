@@ -1,3 +1,4 @@
+import items from '../data/items.ts';
 import { Creature } from "./Creature.ts";
 
 export interface Item {
@@ -77,19 +78,23 @@ export class UserProfile {
   }
 
   static fromJSON(data: UserProfile & { version: number }): UserProfile {
-    if (data.version !== UserProfile.version) {
-      data.creatures = data.creatures.map(c => ({
-        stage: c.stage,
-        name: c.name,
-        energy: 0,
-        modifiers: { attack: 0, defense: 0, speed: 0 }
-      })) as Creature[];
-    }
+    if (data.version !== UserProfile.version)
+      throw new Error(`Unsupported profile version: ${data.version}`);
     const profile = new UserProfile();
+    if (!Number.isSafeInteger(data.coins) || data.coins < 0 ||
+        !data.items || typeof data.items !== 'object' || Array.isArray(data.items))
+      throw new Error('Invalid inventory');
+    for (const [name, count] of Object.entries(data.items)) {
+      if (!items.some(item => item.name === name)) throw new Error('Unknown item: ' + name);
+      if (!Number.isSafeInteger(count) || count <= 0) throw new Error('Invalid quantity: ' + name);
+    }
     profile.coins = data.coins;
     profile.items = { ...data.items };
-    profile.activeCreatureIndex = data.activeCreatureIndex || 0;
     profile.creatures = data.creatures.map(c => Creature.fromJSON(c));
+    const index = data.activeCreatureIndex ?? 0;
+    if (!Number.isSafeInteger(index) || index < 0 || index >= Math.max(1, profile.creatures.length))
+      throw new Error('Invalid active creature');
+    profile.activeCreatureIndex = index;
     return profile;
   }
 }

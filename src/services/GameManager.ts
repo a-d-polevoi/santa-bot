@@ -50,8 +50,7 @@ export default class GameManager {
         this.userProfiles[nickname] = newProfile;
       };
     } catch (error) {
-      console.error('Failed to load profiles:', error);
-      this.userProfiles = Object.create(null);
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
 
